@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { AlertTriangle, CheckCircle2, Loader2, ScanSearch } from 'lucide-react'
+import { useEffect, useState, type ChangeEvent } from 'react'
+import { AlertTriangle, CheckCircle2, Loader2, ScanSearch, Upload } from 'lucide-react'
 import type { Diagnosis } from '@/app/api/diagnose/route'
 import { CAUSE_LABELS } from '@/lib/crops'
 import { useLanguage } from './language-provider'
@@ -48,19 +48,49 @@ function List({ title, items }: { title: string; items: string[] }) {
   )
 }
 
-export function AiDiagnosis({ photo, cropName, symptoms }: { photo: string | null; cropName: string; symptoms: string[] }) {
+type AiDiagnosisProps = {
+  photo?: string | null
+  cropName?: string
+  symptoms?: string[]
+}
+
+export function AiDiagnosis({ photo = null, cropName = 'crop', symptoms = [] }: AiDiagnosisProps) {
   const { lang } = useLanguage()
+  const [localPhoto, setLocalPhoto] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<Diagnosis | null>(null)
 
+  useEffect(() => {
+    if (photo) {
+      setLocalPhoto(photo)
+      setError(null)
+    }
+  }, [photo])
+
+  const activePhoto = photo ?? localPhoto
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setError(null)
+    setResult(null)
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setLocalPhoto(reader.result)
+      }
+    }
+    reader.readAsDataURL(file)
+  }
+
   async function analyse() {
-    if (!photo) return
+    if (!activePhoto) return
     setLoading(true)
     setError(null)
     setResult(null)
     try {
-      const image = await downscale(photo)
+      const image = await downscale(activePhoto)
       const res = await fetch('/api/diagnose', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -98,18 +128,44 @@ export function AiDiagnosis({ photo, cropName, symptoms }: { photo: string | nul
             <p className="text-sm text-muted-foreground">Detects disease, pest, or deficiency from your {cropName} photo</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={analyse}
-          disabled={!photo || loading}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ScanSearch className="size-4" aria-hidden />}
-          {loading ? 'Analysing photo…' : 'Diagnose photo'}
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!photo && (
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary hover:bg-secondary">
+              <Upload className="size-4" aria-hidden />
+              <span>{activePhoto ? 'Change photo' : 'Upload photo'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+          )}
+
+          <button
+            type="button"
+            onClick={analyse}
+            disabled={!activePhoto || loading}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ScanSearch className="size-4" aria-hidden />}
+            {loading ? 'Analysing photo…' : 'Diagnose photo'}
+          </button>
+        </div>
       </div>
 
-      {!photo && !result && (
+      {activePhoto && (
+        <div className="overflow-hidden rounded-lg border bg-secondary/40 p-2">
+          <img
+            src={activePhoto}
+            alt={`${cropName} sample`}
+            className="max-h-56 w-auto rounded object-contain"
+          />
+        </div>
+      )}
+
+      {!activePhoto && !result && (
         <p className="rounded-lg bg-secondary px-4 py-3 text-sm leading-relaxed text-foreground">
           Upload a clear, close-up photo of the affected leaf, stem, or fruit above. Daylight, one leaf in focus, both sides if possible.
         </p>
