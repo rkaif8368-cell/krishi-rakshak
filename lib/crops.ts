@@ -1146,5 +1146,4 @@ export const AREA_UNITS = {
   bigha: { label: { en: 'Bigha', hi: 'बीघा' }, sqm: 2529 },
   sqm: { label: { en: 'Sq. Meter', hi: 'वर्ग मीटर' }, sqm: 1 },
 } as const
-
 export type AreaUnit = keyof typeof AREA_UNITS

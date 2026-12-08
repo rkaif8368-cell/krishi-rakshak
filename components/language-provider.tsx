@@ -79,7 +79,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
-
 export function useLanguage() {
   const ctx = useContext(LanguageContext)
   if (!ctx) throw new Error('useLanguage must be used within LanguageProvider')

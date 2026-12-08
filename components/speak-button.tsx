@@ -33,7 +33,6 @@ export function SpeakButton({ text, className }: { text: string; className?: str
     setSpeaking(true)
     synth.speak(u)
   }
-
   return (
     <button
       type="button"

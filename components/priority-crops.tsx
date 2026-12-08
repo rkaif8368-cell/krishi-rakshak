@@ -109,7 +109,6 @@ export function PriorityCrops() {
             )
           })}
         </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-foreground">{ui.alsoSupported}</span>
           {others.map((c) => (

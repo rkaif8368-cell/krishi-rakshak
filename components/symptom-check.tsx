@@ -12,6 +12,9 @@ import { cn } from '@/lib/utils'
 
 const LABELS = {
   en: {
+    introPrefix: 'Upload a leaf or plant photo, mark what you can see, and learn',
+    introHighlight: 'kis kaaran se hota hai',
+    introSuffix: '— weather, humidity, overwatering, pests, nutrients, or pathogens — with safe first steps.',
     photoLabel: 'Leaf / plant photo',
     whatDoYouSee: 'What do you see?',
     resultsFor: 'Results for',
@@ -25,17 +28,20 @@ const LABELS = {
     careLabel: 'Care',
   },
   hi: {
-    photoLabel: 'Leaf / plant photo',
-    whatDoYouSee: 'What do you see?',
-    resultsFor: 'Results for',
-    selectSymptom: 'Select at least one visible symptom to see possible causes.',
-    causesHeading: 'Kis kaaran se hota hai · Causes',
-    safeCareSteps: 'Safe care steps',
-    commonDiseasesPrefix: 'Common',
-    commonDiseasesSuffix: 'diseases & their causes',
-    causeLabel: 'Kis kaaran se',
-    symptomsLabel: 'Symptoms',
-    careLabel: 'Care',
+    introPrefix: 'पत्ते या पौधे की फ़ोटो अपलोड करें, जो दिख रहा है उसे चुनें और जानें',
+    introHighlight: 'किस कारण से होता है',
+    introSuffix: '— मौसम, नमी, ज़्यादा पानी, कीट, पोषक तत्व या रोगजनक — सुरक्षित शुरुआती कदमों के साथ।',
+    photoLabel: 'पत्ते / पौधे की फ़ोटो',
+    whatDoYouSee: 'आपको क्या दिख रहा है?',
+    resultsFor: 'इसके लिए परिणाम:',
+    selectSymptom: 'संभावित कारण देखने के लिए कम से कम एक दिखने वाला लक्षण चुनें।',
+    causesHeading: 'किस कारण से होता है · कारण',
+    safeCareSteps: 'सुरक्षित देखभाल के कदम',
+    commonDiseasesPrefix: 'सामान्य',
+    commonDiseasesSuffix: 'रोग और उनके कारण',
+    causeLabel: 'किस कारण से',
+    symptomsLabel: 'लक्षण',
+    careLabel: 'देखभाल',
   },
 } as const
 
@@ -43,8 +49,11 @@ function pickLocalized(value: unknown, lang: string, fallback: string): string {
   if (typeof value === 'string') return value
   if (value && typeof value === 'object') {
     const rec = value as Record<string, unknown>
-    if (typeof rec[lang] === 'string') return rec[lang] as string
+    if (typeof rec[lang] === 'string' && (rec[lang] as string).trim()) {
+      return rec[lang] as string
+    }
     if (typeof rec.en === 'string') return rec.en as string
+    if (typeof rec.hi === 'string') return rec.hi as string
   }
   return fallback
 }
@@ -55,8 +64,11 @@ function pickLocalizedList(value: unknown, lang: string, fallback: string[]): st
   }
   if (value && typeof value === 'object') {
     const rec = value as Record<string, unknown>
-    if (Array.isArray(rec[lang])) return rec[lang].map((x) => String(x))
+    if (Array.isArray(rec[lang]) && rec[lang].length > 0) {
+      return rec[lang].map((x) => String(x))
+    }
     if (Array.isArray(rec.en)) return rec.en.map((x) => String(x))
+    if (Array.isArray(rec.hi)) return rec.hi.map((x) => String(x))
   }
   return fallback
 }
@@ -72,8 +84,8 @@ function CauseTag({ type, lang }: { type: CauseType; lang: string }) {
 
 export function SymptomCheck() {
   const { t, lang } = useLanguage() as { t: Record<string, string>; lang?: string }
-  const currentLang = lang === 'hi' ? 'hi' : 'en'
-  const ui = LABELS[currentLang]
+  const activeLang = lang && lang.trim().length > 0 ? lang : 'en'
+  const ui = activeLang === 'hi' ? LABELS.hi : LABELS.en
 
   const [cropId, setCropId] = useState('potato')
   const [customName, setCustomName] = useState('')
@@ -83,10 +95,10 @@ export function SymptomCheck() {
   const crop = (resolveCrop as (id: string, custom: string, lng?: string) => any)(
     cropId,
     customName,
-    currentLang,
+    activeLang,
   )
 
-  const cropDisplayName = pickLocalized(crop?.name, currentLang, String(crop?.name ?? ''))
+  const cropDisplayName = pickLocalized(crop?.name, activeLang, String(crop?.name ?? ''))
   const matches = SYMPTOMS.filter((s) => selected.includes(s.id))
 
   function toggle(id: string) {
@@ -98,15 +110,15 @@ export function SymptomCheck() {
   const readout = [
     `${t.symptomCheck}. ${cropDisplayName}.`,
     ...matches.map((m) => {
-      const mLabel = pickLocalized(m.label, currentLang, m.label)
-      const causesText = m.causes.map((c) => pickLocalized(c.text, currentLang, c.text)).join('. ')
-      const careText = pickLocalizedList(m.care, currentLang, m.care).join('. ')
+      const mLabel = pickLocalized(m.label, activeLang, m.label)
+      const causesText = m.causes.map((c) => pickLocalized(c.text, activeLang, c.text)).join('. ')
+      const careText = pickLocalizedList(m.care, activeLang, m.care).join('. ')
       return `${mLabel}. ${ui.causeLabel}: ${causesText}. ${ui.careLabel}: ${careText}.`
     }),
     ...diseases.map((d: any) => {
-      const dName = pickLocalized(d?.name, currentLang, String(d?.name ?? ''))
-      const dCause = pickLocalized(d?.cause, currentLang, String(d?.cause ?? ''))
-      const dSymptoms = pickLocalized(d?.symptoms, currentLang, String(d?.symptoms ?? ''))
+      const dName = pickLocalized(d?.name, activeLang, String(d?.name ?? ''))
+      const dCause = pickLocalized(d?.cause, activeLang, String(d?.cause ?? ''))
+      const dSymptoms = pickLocalized(d?.symptoms, activeLang, String(d?.symptoms ?? ''))
       return `${dName}. ${ui.causeLabel}: ${dCause} ${ui.symptomsLabel}: ${dSymptoms}`
     }),
     t.disclaimer,
@@ -120,9 +132,9 @@ export function SymptomCheck() {
             {t.symptomCheck}
           </h2>
           <p className="max-w-2xl leading-relaxed text-muted-foreground">
-            Upload a leaf or plant photo, mark what you can see, and learn{' '}
-            <span className="font-semibold text-foreground">kis kaaran se hota hai</span> — weather,
-            humidity, overwatering, pests, nutrients, or pathogens — with safe first steps.
+            {ui.introPrefix}{' '}
+            <span className="font-semibold text-foreground">{ui.introHighlight}</span>{' '}
+            {ui.introSuffix}
           </p>
         </div>
 
@@ -131,7 +143,7 @@ export function SymptomCheck() {
             <AiDiagnosis
               photo={photo}
               cropName={cropDisplayName}
-              symptoms={matches.map((m) => pickLocalized(m.label, currentLang, m.label))}
+              symptoms={matches.map((m) => pickLocalized(m.label, activeLang, m.label))}
             />
           </div>
 
@@ -149,7 +161,7 @@ export function SymptomCheck() {
               <div className="flex flex-wrap gap-2">
                 {SYMPTOMS.map((s) => {
                   const on = selected.includes(s.id)
-                  const sLabel = pickLocalized(s.label, currentLang, s.label)
+                  const sLabel = pickLocalized(s.label, activeLang, s.label)
                   return (
                     <button
                       key={s.id}
@@ -183,8 +195,8 @@ export function SymptomCheck() {
               <p className="text-sm text-muted-foreground">{ui.selectSymptom}</p>
             ) : (
               matches.map((m) => {
-                const mLabel = pickLocalized(m.label, currentLang, m.label)
-                const mCare = pickLocalizedList(m.care, currentLang, m.care)
+                const mLabel = pickLocalized(m.label, activeLang, m.label)
+                const mCare = pickLocalizedList(m.care, activeLang, m.care)
                 return (
                   <div key={m.id} className="flex flex-col gap-3 border-b border-border pb-4 last:border-0 last:pb-0">
                     <p className="font-semibold text-foreground">{mLabel}</p>
@@ -194,13 +206,13 @@ export function SymptomCheck() {
                       </p>
                       <ul className="flex flex-col gap-1.5">
                         {m.causes.map((c, idx) => {
-                          const cText = pickLocalized(c.text, currentLang, c.text)
+                          const cText = pickLocalized(c.text, activeLang, c.text)
                           return (
                             <li
                               key={`${cText}-${idx}`}
                               className="flex flex-wrap items-start gap-2 text-sm leading-relaxed text-foreground"
                             >
-                              <CauseTag type={c.type} lang={currentLang} />
+                              <CauseTag type={c.type} lang={activeLang} />
                               <span className="flex-1">{cText}</span>
                             </li>
                           )
@@ -235,10 +247,10 @@ export function SymptomCheck() {
           </h3>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {diseases.map((d: any, dIdx: number) => {
-              const dName = pickLocalized(d?.name, currentLang, String(d?.name ?? ''))
-              const dCause = pickLocalized(d?.cause, currentLang, String(d?.cause ?? ''))
-              const dSymptoms = pickLocalized(d?.symptoms, currentLang, String(d?.symptoms ?? ''))
-              const dCare = pickLocalizedList(d?.care, currentLang, Array.isArray(d?.care) ? d.care : [])
+              const dName = pickLocalized(d?.name, activeLang, String(d?.name ?? ''))
+              const dCause = pickLocalized(d?.cause, activeLang, String(d?.cause ?? ''))
+              const dSymptoms = pickLocalized(d?.symptoms, activeLang, String(d?.symptoms ?? ''))
+              const dCare = pickLocalizedList(d?.care, activeLang, Array.isArray(d?.care) ? d.care : [])
               const dCauseTypes: CauseType[] = Array.isArray(d?.causeTypes) ? d.causeTypes : []
 
               return (
@@ -254,7 +266,7 @@ export function SymptomCheck() {
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {dCauseTypes.map((ct, ctIdx) => (
-                      <CauseTag key={`${ct}-${ctIdx}`} type={ct} lang={currentLang} />
+                      <CauseTag key={`${ct}-${ctIdx}`} type={ct} lang={activeLang} />
                     ))}
                   </div>
                   <dl className="flex flex-col gap-2 text-sm">
