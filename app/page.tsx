@@ -21,7 +21,9 @@ export default function Home() {
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:justify-between">
-          <p><span className="font-semibold text-foreground">Krishi Rakshak</span> — built by Team Quantum Minds</p>
+          <p>
+            <span className="font-semibold text-foreground">Krishi Rakshak</span> — built by Team Quantum Minds
+          </p>
           <p>Advisory tool. Always consult your local Krishi Vigyan Kendra.</p>
         </div>
       </footer>
